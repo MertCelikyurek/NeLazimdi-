@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Ne Lazımdı?"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="theme-color" content="#1e1e1e"/>
+  <title>Ne Lazımdı?</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📒</text></svg>"/>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231e1e1e'/><text x='50' y='72' font-size='64' text-anchor='middle'>📒</text></svg>"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Caveat:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=Quicksand:wght@400;600;700&family=Pacifico&family=Patrick+Hand&family=Indie+Flower&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html,body{height:100%;overflow-x:hidden;background:#1e1e1e;}
+    #root{height:100%;}
+    ::-webkit-scrollbar{display:none;}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ── Kalıcı kayıt (localStorage) ──────────────────────────────────────────────
+function lsGet(key) {
+try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch(*){ return null; }
+}
+function lsSet(key, val) {
+try { localStorage.setItem(key, JSON.stringify(val)); } catch(*){}
+}
+
+// ── Temalar ───────────────────────────────────────────────────────────────────
+const THEMES = [
+{ id:“krem”,      name:“📒 Krem”,      page:”#f9f4ec”, line:“rgba(120,140,210,0.13)”, margin:“rgba(210,70,70,0.28)”,  hole:”#d6cfc3”, holeBorder:”#b8b0a4”, header:”#1e1e1e”, headerText:”#f0ebe0”, headerSub:“rgba(240,235,224,0.45)”, text:”#1e1e1e”, textFaded:”#aaa”, textMeta:”#bbb”, border:”#d5ccbc”, borderCard:”#ddd”, progress:”#e0d8cc”, progressBar:”#1e1e1e”, chip:”#bbb”, chipText:”#666”, chipActive:”#1e1e1e”, chipActiveText:”#f0ebe0”, btn:”#1e1e1e”, btnText:”#f0ebe0”, histBadge:”#1e1e1e”, histBadgeText:”#f0ebe0”, inputBorder:”#1e1e1e”, statNum:”#1e1e1e”, tape:“rgba(255,225,80,0.4)”, body:”#d6cfc3” },
+{ id:“okyanus”,   name:“🌊 Okyanus”,   page:”#eaf4fb”, line:“rgba(30,130,200,0.1)”,  margin:“rgba(30,130,200,0.25)”, hole:”#b8d8ee”, holeBorder:”#8ab8d8”, header:”#1565a0”, headerText:”#e8f4ff”, headerSub:“rgba(232,244,255,0.5)”, text:”#0d3b6e”, textFaded:”#89b4d4”, textMeta:”#aac8e0”, border:”#b8d8ee”, borderCard:”#c8e0f0”, progress:”#c8e0f0”, progressBar:”#1565a0”, chip:”#9ac0dc”, chipText:”#1565a0”, chipActive:”#1565a0”, chipActiveText:”#e8f4ff”, btn:”#1565a0”, btnText:”#e8f4ff”, histBadge:”#1565a0”, histBadgeText:”#e8f4ff”, inputBorder:”#1565a0”, statNum:”#0d3b6e”, tape:“rgba(100,200,255,0.35)”, body:”#b8d8ee” },
+{ id:“orman”,     name:“🌿 Orman”,     page:”#eef6ef”, line:“rgba(40,120,60,0.1)”,   margin:“rgba(40,120,60,0.25)”,  hole:”#b0d4b8”, holeBorder:”#88b890”, header:”#1b5e36”, headerText:”#e8f5ec”, headerSub:“rgba(232,245,236,0.5)”, text:”#143d22”, textFaded:”#80ae88”, textMeta:”#9ec4a4”, border:”#b0d4b8”, borderCard:”#c4ddc8”, progress:”#c4ddc8”, progressBar:”#1b5e36”, chip:”#88b890”, chipText:”#1b5e36”, chipActive:”#1b5e36”, chipActiveText:”#e8f5ec”, btn:”#1b5e36”, btnText:”#e8f5ec”, histBadge:”#1b5e36”, histBadgeText:”#e8f5ec”, inputBorder:”#1b5e36”, statNum:”#143d22”, tape:“rgba(120,220,120,0.35)”, body:”#b0d4b8” },
+{ id:“gul”,       name:“🌸 Gül”,       page:”#fff0f5”, line:“rgba(200,60,100,0.09)”, margin:“rgba(200,60,100,0.22)”, hole:”#f0c0d0”, holeBorder:”#dca0b8”, header:”#a0254a”, headerText:”#ffe8f0”, headerSub:“rgba(255,232,240,0.5)”, text:”#6b1530”, textFaded:”#d09aaa”, textMeta:”#d4a8b8”, border:”#f0c0d0”, borderCard:”#f4ccd8”, progress:”#f4ccd8”, progressBar:”#a0254a”, chip:”#dca0b8”, chipText:”#a0254a”, chipActive:”#a0254a”, chipActiveText:”#ffe8f0”, btn:”#a0254a”, btnText:”#ffe8f0”, histBadge:”#a0254a”, histBadgeText:”#ffe8f0”, inputBorder:”#a0254a”, statNum:”#6b1530”, tape:“rgba(255,160,190,0.4)”, body:”#f0c0d0” },
+{ id:“lavanta”,   name:“💜 Lavanta”,   page:”#f4f0ff”, line:“rgba(100,60,180,0.09)”, margin:“rgba(100,60,180,0.22)”, hole:”#c8b8f0”, holeBorder:”#a898d8”, header:”#4a2090”, headerText:”#f0eaff”, headerSub:“rgba(240,234,255,0.5)”, text:”#2e1060”, textFaded:”#9880cc”, textMeta:”#b0a0d8”, border:”#c8b8f0”, borderCard:”#d4c8f4”, progress:”#d4c8f4”, progressBar:”#4a2090”, chip:”#a898d8”, chipText:”#4a2090”, chipActive:”#4a2090”, chipActiveText:”#f0eaff”, btn:”#4a2090”, btnText:”#f0eaff”, histBadge:”#4a2090”, histBadgeText:”#f0eaff”, inputBorder:”#4a2090”, statNum:”#2e1060”, tape:“rgba(180,140,255,0.35)”, body:”#c8b8f0” },
+{ id:“gunbatimi”, name:“🌅 Günbatımı”, page:”#fff8f0”, line:“rgba(200,100,30,0.1)”,  margin:“rgba(200,100,30,0.25)”, hole:”#f4c898”, holeBorder:”#d8a870”, header:”#8b3a10”, headerText:”#fff0e0”, headerSub:“rgba(255,240,224,0.5)”, text:”#5c2208”, textFaded:”#c89060”, textMeta:”#d4a878”, border:”#f4c898”, borderCard:”#f8d4a8”, progress:”#f8d4a8”, progressBar:”#8b3a10”, chip:”#d8a870”, chipText:”#8b3a10”, chipActive:”#8b3a10”, chipActiveText:”#fff0e0”, btn:”#8b3a10”, btnText:”#fff0e0”, histBadge:”#8b3a10”, histBadgeText:”#fff0e0”, inputBorder:”#8b3a10”, statNum:”#5c2208”, tape:“rgba(255,180,80,0.4)”, body:”#f4c898” },
+{ id:“gece”,      name:“🌙 Gece”,      page:”#1a1a2e”, line:“rgba(140,140,220,0.1)”, margin:“rgba(100,100,200,0.3)”, hole:”#2a2a4a”, holeBorder:”#3a3a6a”, header:”#0d0d1f”, headerText:”#c8c8ff”, headerSub:“rgba(200,200,255,0.4)”, text:”#c8c8ff”, textFaded:”#5a5a8a”, textMeta:”#4a4a7a”, border:”#2a2a5a”, borderCard:”#222248”, progress:”#2a2a5a”, progressBar:”#7878dd”, chip:”#3a3a6a”, chipText:”#9898cc”, chipActive:”#7878dd”, chipActiveText:”#fff”, btn:”#7878dd”, btnText:”#fff”, histBadge:”#7878dd”, histBadgeText:”#fff”, inputBorder:”#7878dd”, statNum:”#c8c8ff”, tape:“rgba(120,120,220,0.3)”, body:”#0d0d1f” },
+];
+
+const FONTS = [
+{ id:“caveat”,    name:“Caveat”,       label:“✏️ Kara Kalem” },
+{ id:“nunito”,    name:“Nunito”,       label:“🔵 Yumuşak”    },
+{ id:“quicksand”, name:“Quicksand”,    label:“💫 Şık & Sade” },
+{ id:“pacifico”,  name:“Pacifico”,     label:“🌈 Eğlenceli”  },
+{ id:“patrick”,   name:“Patrick Hand”, label:“📝 El Yazısı”  },
+{ id:“indie”,     name:“Indie Flower”, label:“🌸 Çiçekli”    },
+];
+
+const LANGS = [
+{ id:“tr”, flag:“🇹🇷”, label:“Türkçe” },
+{ id:“en”, flag:“🇬🇧”, label:“English” },
+];
+
+const SPLASH = {
+tr:{ tagline:“Alışverişte hiçbir şeyi unutma!” },
+en:{ tagline:“Never forget what you need!” },
+};
+
+const T = {
+tr:{ title:“Ne Lazımdı?”, sub:“unutma sakın…”, newList:“Yeni Alışveriş”, history:“Geçmiş”, today:“Bugün”,
+itemName:“ne alacaksın?”, add:“Ekle”, all:“Hepsi”, remaining:“kaldı”, done:“alındı”,
+clearDone:“Alınanları Sil”, empty:“Liste bomboş! Ekle…”, noHistory:“Henüz geçmiş yok.”,
+items:“ürün”, allDone:“Tamamlandı ✓”, settings:“Ayarlar”, theme:“Renk Teması”, font:“Yazı Stili”,
+lang:“Dil Seçimi”, reminder:“Hatırlatıcı”, reminderDesc:“Alışveriş saatini ayarla”,
+reminderSet:“Hatırlatıcı Kur”, cancel:“İptal”, reminderTime:“Saat seç”,
+reminderSaved:“Hatırlatıcı kuruldu!”, reminderNoPerm:“Bildirim izni gerekli.”,
+share:“Paylaş”, copy:“Kopyala”, copied:“✓ Kopyalandı!”, whatsapp:“WhatsApp”, sms:“SMS”,
+more:“Daha Fazla…”, shareText:“📋 Alışveriş Listesi\n”,
+warnTitle:“Unutulan ürünler var!”, warnBody:“Henüz almadığın ürünler listede duruyor. Ne yapmak istersin?”,
+warnFinish:“Yine de Bitir”, warnBack:“Geri Dön”, warnAll:“Hepsini Al”,
+openBook:“Defteri Aç”,
+cats:{ meyve:“🍎 Meyve & Sebze”,et:“🥩 Et & Balık”,sut:“🥛 Süt & Kahvaltı”,temizlik:“🧹 Temizlik”,icecek:“🥤 İçecek”,atistirma:“🍿 Atıştırmalık”,diger:“📦 Diğer” } },
+en:{ title:“What Did I Need?”, sub:“don’t forget…”, newList:“New Trip”, history:“History”, today:“Today”,
+itemName:“what do you need?”, add:“Add”, all:“All”, remaining:“left”, done:“done”,
+clearDone:“Clear Done”, empty:“Empty! Add something…”, noHistory:“No past trips yet.”,
+items:“items”, allDone:“All done ✓”, settings:“Settings”, theme:“Color Theme”, font:“Font Style”,
+lang:“Language”, reminder:“Reminder”, reminderDesc:“Set your shopping time”,
+reminderSet:“Set Reminder”, cancel:“Cancel”, reminderTime:“Pick a time”,
+reminderSaved:“Reminder set!”, reminderNoPerm:“Notification permission required.”,
+share:“Share”, copy:“Copy”, copied:“✓ Copied!”, whatsapp:“WhatsApp”, sms:“SMS”,
+more:“More…”, shareText:“📋 Shopping List\n”,
+warnTitle:“You have forgotten items!”, warnBody:“Some items are still unchecked. What would you like to do?”,
+warnFinish:“Finish Anyway”, warnBack:“Go Back”, warnAll:“Mark All Done”,
+openBook:“Open Notebook”,
+cats:{ meyve:“🍎 Fruits & Veggies”,et:“🥩 Meat & Fish”,sut:“🥛 Dairy”,temizlik:“🧹 Cleaning”,icecek:“🥤 Drinks”,atistirma:“🍿 Snacks”,diger:“📦 Other” } },
+};
+
+const CATS = { meyve:“🍎”,et:“🥩”,sut:“🥛”,temizlik:“🧹”,icecek:“🥤”,atistirma:“🍿”,diger:“📦” };
+
+let _uid = Date.now();
+const uid = () => ++_uid;
+
+function fmtDate(iso, lang) {
+const map = { tr:“tr-TR”, en:“en-US” };
+return new Date(iso).toLocaleDateString(map[lang]||“en-US”, {weekday:“long”,day:“numeric”,month:“long”,year:“numeric”});
+}
+function fmtShort(iso, lang) {
+const map = { tr:“tr-TR”, en:“en-US” };
+return new Date(iso).toLocaleDateString(map[lang]||“en-US”, {day:“numeric”,month:“short”,year:“numeric”});
+}
+
+// ── Sesler ────────────────────────────────────────────────────────────────────
+function playPencil() {
+try {
+const ctx = new (window.AudioContext||window.webkitAudioContext)();
+const dur=0.34, sr=ctx.sampleRate;
+const buf=ctx.createBuffer(1,Math.floor(sr*dur),sr), d=buf.getChannelData(0);
+for(let i=0;i<d.length;i++){const t=i/sr;const env=Math.pow(1-t/dur,0.6)*Math.pow(Math.min(t/0.012,1),0.3);d[i]=((Math.random()*2-1)*0.55+Math.sin(2*Math.PI*175*t+Math.sin(14*t)*1.5)*0.18)*env*0.5;}
+const src=ctx.createBufferSource(); src.buffer=buf;
+const hp=ctx.createBiquadFilter(); hp.type=“highpass”; hp.frequency.value=900;
+const lp=ctx.createBiquadFilter(); lp.type=“lowpass”; lp.frequency.value=5200;
+const g=ctx.createGain(); g.gain.value=1.3;
+src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(ctx.destination);
+src.start(); src.stop(ctx.currentTime+dur);
+} catch(_){}
+}
+
+function playPageTurn() {
+try {
+const ctx = new (window.AudioContext||window.webkitAudioContext)();
+const sr = ctx.sampleRate;
+[{dur:0.20,freq:340,nz:0.65,sc:0.18,g:0.38,dl:0.00},{dur:0.24,freq:270,nz:0.55,sc:0.22,g:0.28,dl:0.06},{dur:0.16,freq:420,nz:0.75,sc:0.12,g:0.22,dl:0.14}].forEach(({dur,freq,nz,sc,g,dl})=>{
+const buf=ctx.createBuffer(1,Math.floor(sr*dur),sr), d=buf.getChannelData(0);
+for(let i=0;i<d.length;i++){const t=i/sr;const env=Math.pow(Math.sin(Math.PI*t/dur),0.5);d[i]=((Math.random()*2-1)*nz+Math.sin(2*Math.PI*freq*t*(1+t*4))*sc)*env;}
+const src=ctx.createBufferSource(); src.buffer=buf;
+const hp=ctx.createBiquadFilter(); hp.type=“highpass”; hp.frequency.value=500;
+const lp=ctx.createBiquadFilter(); lp.type=“lowpass”; lp.frequency.value=7000;
+const gn=ctx.createGain(); gn.gain.value=g;
+src.connect(hp); hp.connect(lp); lp.connect(gn); gn.connect(ctx.destination);
+src.start(ctx.currentTime+dl); src.stop(ctx.currentTime+dl+dur+0.05);
+});
+} catch(_){}
+}
+
+// ── Küçük bileşenler ──────────────────────────────────────────────────────────
+function ScratchLine({active,color}) {
+if(!active) return null;
+return (
+<svg style={{position:“absolute”,left:0,top:“50%”,transform:“translateY(-56%)”,width:“100%”,height:18,pointerEvents:“none”,overflow:“visible”}}>
+<line x1=“0” y1=“8” x2=“100%” y2=“10” stroke={color||”#1e1e1e”} strokeWidth=“2.2” strokeLinecap=“round”
+style={{strokeDasharray:300,strokeDashoffset:300,animation:“drawLine 0.3s ease-out forwards”}}/>
+<line x1=“1%” y1=“12” x2=“97%” y2=“6” stroke={color||”#1e1e1e”} strokeWidth=“1.1” strokeLinecap=“round” strokeOpacity=“0.3”
+style={{strokeDasharray:300,strokeDashoffset:300,animation:“drawLine 0.26s ease-out 0.07s forwards”}}/>
+</svg>
+);
+}
+
+function Toast({msg, color, onDone}) {
+useEffect(()=>{ const t=setTimeout(onDone,2400); return ()=>clearTimeout(t); },[]);
+return <div style={{position:“fixed”,top:24,left:“50%”,transform:“translateX(-50%)”,background:color||”#1e1e1e”,color:”#fff”,padding:“12px 24px”,borderRadius:8,fontSize:16,fontWeight:700,zIndex:9999,boxShadow:“0 4px 20px rgba(0,0,0,0.2)”,animation:“fadeUp 0.25s ease-out”,whiteSpace:“nowrap”}}>{msg}</div>;
+}
+
+// ── Karşılama Ekranı ──────────────────────────────────────────────────────────
+function SplashScreen({onDone, savedLang}) {
+const [selLang, setSelLang]   = useState(savedLang||“tr”);
+const [chars, setChars]       = useState(0);
+const [opening, setOpening]   = useState(false);
+const [fadingOut, setFadingOut] = useState(false);
+const name = “Ne Lazımdı?”;
+
+useEffect(()=>{ const t=setTimeout(()=>{ if(chars<name.length) setChars(c=>c+1); },chars===0?600:85); return ()=>clearTimeout(t); },[chars]);
+
+const open = () => {
+if(opening) return;
+playPageTurn();
+setOpening(true);
+setTimeout(()=>setFadingOut(true), 820);
+setTimeout(()=>onDone(selLang), 1250);
+};
+
+const sp = SPLASH[selLang]||SPLASH.tr;
+const t  = T[selLang]||T.tr;
+
+return (
+<div onClick={open} style={{position:“fixed”,inset:0,zIndex:1000,display:“flex”,alignItems:“center”,justifyContent:“center”,
+background:“radial-gradient(ellipse at 35% 45%,#3a2510 0%,#1c1008 55%,#0c0704 100%)”,
+overflow:“hidden”,perspective:“1400px”,
+opacity:fadingOut?0:1, transition:fadingOut?“opacity 0.45s ease-in”:“none”, pointerEvents:fadingOut?“none”:“auto”}}>
+
+```
+  {/* Ahşap doku */}
+  <div style={{position:"absolute",inset:0,backgroundImage:"repeating-linear-gradient(94deg,transparent,transparent 38px,rgba(255,255,255,0.012) 38px,rgba(255,255,255,0.012) 39px)",pointerEvents:"none"}}/>
+  <div style={{position:"absolute",inset:0,background:"radial-gradient(circle at 60% 40%,rgba(255,200,100,0.06) 0%,transparent 60%)",pointerEvents:"none"}}/>
+
+  {/* Defter */}
+  <div style={{position:"relative",width:"min(320px,88vw)",height:"min(450px,76vh)",transformStyle:"preserve-3d"}}>
+
+    {/* Arka sayfalar */}
+    {[5,4,3,2,1].map(i=>(
+      <div key={i} style={{position:"absolute",inset:0,background:i%2===0?"#f0ebe0":"#f5f0e6",borderRadius:"2px 10px 10px 2px",
+        transform:`translateX(${i*2}px) translateY(${i*0.8}px)`,zIndex:i,
+        backgroundImage:"repeating-linear-gradient(0deg,transparent,transparent 27px,rgba(100,120,200,0.11) 27px,rgba(100,120,200,0.11) 28px)"}}>
+        <div style={{position:"absolute",left:40,top:0,bottom:0,width:1.5,background:"rgba(210,60,60,0.2)"}}/>
+        <div style={{position:"absolute",left:10,top:0,bottom:0,display:"flex",flexDirection:"column",paddingTop:18,overflow:"hidden"}}>
+          {Array.from({length:16}).map((_,j)=>(
+            <div key={j} style={{width:13,height:13,borderRadius:"50%",marginBottom:20,flexShrink:0,background:"#d6cfc3",border:"1.5px solid #b8b0a4"}}/>
+          ))}
+        </div>
+      </div>
+    ))}
+
+    {/* Kapak */}
+    <div style={{position:"absolute",inset:0,transformOrigin:"0% 50%",transformStyle:"preserve-3d",zIndex:20,cursor:opening?"default":"pointer",
+      transition:opening?"transform 0.85s cubic-bezier(0.4,0,0.2,1)":"none",
+      transform:opening?"rotateY(-175deg)":"rotateY(0deg)"}}>
+
+      {/* Kapak ön */}
+      <div style={{position:"absolute",inset:0,backfaceVisibility:"hidden",WebkitBackfaceVisibility:"hidden",
+        background:"linear-gradient(150deg,#3a2510 0%,#4d3318 35%,#2e1c0c 70%,#3a2510 100%)",
+        borderRadius:"2px 10px 10px 2px",overflow:"hidden",
+        boxShadow:opening?"none":"-6px 6px 30px rgba(0,0,0,0.7),3px 0 10px rgba(0,0,0,0.5)"}}>
+
+        {/* Doku */}
+        <div style={{position:"absolute",inset:0,backgroundImage:"repeating-linear-gradient(168deg,transparent,transparent 2px,rgba(255,255,255,0.018) 2px,rgba(255,255,255,0.018) 3px)",pointerEvents:"none"}}/>
+        <div style={{position:"absolute",left:0,top:0,bottom:0,width:3,background:"linear-gradient(90deg,rgba(255,255,255,0.08),transparent)"}}/>
+
+        {/* Spiral delikler */}
+        <div style={{position:"absolute",left:10,top:0,bottom:0,display:"flex",flexDirection:"column",paddingTop:18,overflow:"hidden"}}>
+          {Array.from({length:16}).map((_,i)=>(<div key={i} style={{width:13,height:13,borderRadius:"50%",marginBottom:20,flexShrink:0,background:"#1c0e06",border:"1.5px solid #5a3d22"}}/>))}
+        </div>
+        {/* Metal halkalar */}
+        <div style={{position:"absolute",left:6,top:0,bottom:0,display:"flex",flexDirection:"column",paddingTop:21,overflow:"hidden"}}>
+          {Array.from({length:16}).map((_,i)=>(<div key={i} style={{width:20,height:9,marginBottom:24,flexShrink:0,border:"2px solid #9a8060",borderLeft:"none",borderRadius:"0 8px 8px 0"}}/>))}
+        </div>
+
+        {/* İçerik */}
+        <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"24px 20px 20px 44px"}}>
+          {/* Sarı bant */}
+          <div style={{width:60,height:20,background:"rgba(255,215,50,0.45)",border:"1px solid rgba(200,160,20,0.4)",borderRadius:2,transform:"rotate(-1.5deg)",marginBottom:-4}}/>
+          {/* Etiket */}
+          <div style={{background:"rgba(249,244,236,0.94)",borderRadius:5,padding:"18px 16px 14px",width:"100%",boxShadow:"0 3px 16px rgba(0,0,0,0.35)"}}>
+            <div style={{fontFamily:"'Caveat',cursive",fontSize:10,color:"#aaa",letterSpacing:3,textTransform:"uppercase",marginBottom:5}}>✏️ Alışveriş Defteri</div>
+            <div style={{fontFamily:"'Caveat Brush',cursive",fontSize:34,color:"#1e1e1e",lineHeight:1.1,minHeight:40}}>
+              {name.slice(0,chars)}
+              {chars<name.length && <span style={{borderRight:"2.5px solid #1e1e1e",marginLeft:1,animation:"blink 0.55s step-end infinite"}}/>}
+            </div>
+            <div style={{fontFamily:"'Caveat',cursive",fontSize:13,color:"#999",fontStyle:"italic",marginTop:4}}>{sp.tagline}</div>
+          </div>
+          {/* Dil seçimi */}
+          <div style={{marginTop:14,display:"flex",gap:10,justifyContent:"center"}}>
+            {LANGS.map(l=>(
+              <button key={l.id} onClick={e=>{e.stopPropagation();setSelLang(l.id);}} style={{
+                width:40,height:40,borderRadius:"50%",fontSize:20,cursor:"pointer",
+                border:`2.5px solid ${selLang===l.id?"rgba(249,244,236,0.9)":"rgba(249,244,236,0.25)"}`,
+                background:selLang===l.id?"rgba(249,244,236,0.18)":"transparent",
+                transform:selLang===l.id?"scale(1.12)":"scale(1)",transition:"all 0.2s",
+                display:"flex",alignItems:"center",justifyContent:"center"}}>{l.flag}</button>
+            ))}
+          </div>
+          {/* Aç butonu */}
+          {!opening && (
+            <div style={{marginTop:13,fontFamily:"'Caveat Brush',cursive",fontSize:18,color:"rgba(249,244,236,0.85)",
+              textAlign:"center",background:"rgba(255,255,255,0.09)",border:"1.5px solid rgba(249,244,236,0.3)",
+              borderRadius:5,padding:"8px 16px",animation:"hintPulse 1.8s ease-in-out infinite",letterSpacing:1}}>
+              {t.openBook}
+            </div>
+          )}
+        </div>
+        <div style={{position:"absolute",bottom:10,right:12,fontFamily:"'Caveat',cursive",fontSize:11,color:"rgba(255,255,255,0.12)"}}>{new Date().getFullYear()}</div>
+      </div>
+
+      {/* Kapak arka */}
+      <div style={{position:"absolute",inset:0,backfaceVisibility:"hidden",WebkitBackfaceVisibility:"hidden",
+        transform:"rotateY(180deg)",background:"#e0d8c8",borderRadius:"10px 2px 2px 10px",
+        backgroundImage:"repeating-linear-gradient(0deg,transparent,transparent 27px,rgba(100,120,200,0.11) 27px,rgba(100,120,200,0.11) 28px)"}}>
+        <div style={{position:"absolute",right:40,top:0,bottom:0,width:1.5,background:"rgba(210,60,60,0.2)"}}/>
+      </div>
+    </div>
+
+    {/* Cilt */}
+    <div style={{position:"absolute",left:-11,top:5,bottom:5,width:13,background:"linear-gradient(90deg,#0f0804,#5a3d22,#2e1c0c)",borderRadius:"4px 0 0 4px",zIndex:30}}/>
+
+    {/* Gölge */}
+    {!opening && <div style={{position:"absolute",bottom:-18,left:10,right:-10,height:22,background:"rgba(0,0,0,0.3)",borderRadius:"50%",filter:"blur(7px)",zIndex:0}}/>}
+  </div>
+
+  <div style={{position:"absolute",bottom:0,left:0,right:0,height:80,background:"linear-gradient(to top,rgba(0,0,0,0.4),transparent)",pointerEvents:"none"}}/>
+</div>
+```
+
+);
+}
+
+// ── Ana Uygulama ──────────────────────────────────────────────────────────────
+function App() {
+const [splash,      setSplash]      = useState(true);
+const [appVisible,  setAppVisible]  = useState(false);
+const [lang,        setLang]        = useState(“tr”);
+const [themeId,     setThemeId]     = useState(“krem”);
+const [fontId,      setFontId]      = useState(“caveat”);
+const [view,        setView]        = useState(“today”);
+const [detailList,  setDetailList]  = useState(null);
+const [items,       setItems]       = useState([]);
+const [todayDate]                   = useState(new Date().toISOString());
+const [pastLists,   setPastLists]   = useState([]);
+const [form,        setForm]        = useState({name:””,qty:1,cat:“diger”});
+const [activeCat,   setActiveCat]   = useState(“all”);
+const [showForm,    setShowForm]    = useState(false);
+const [showSettings,setShowSettings]= useState(false);
+const [showReminder,setShowReminder]= useState(false);
+const [showShare,   setShowShare]   = useState(false);
+const [showLang,    setShowLang]    = useState(false);
+const [showWarn,    setShowWarn]    = useState(false);
+const [remTime,     setRemTime]     = useState(””);
+const [remActive,   setRemActive]   = useState(null);
+const [scratchId,   setScratchId]   = useState(null);
+const [toast,       setToast]       = useState(null);
+const [loaded,      setLoaded]      = useState(false);
+const [savedLang,   setSavedLang]   = useState(“tr”);
+const remTimer = useRef(null);
+
+const t     = T[lang]    || T.tr;
+const theme = THEMES.find(x=>x.id===themeId) || THEMES[0];
+const font  = FONTS.find(x=>x.id===fontId)   || FONTS[0];
+const ff    = `'${font.name}', cursive`;
+const curLang = LANGS.find(l=>l.id===lang) || LANGS[0];
+
+// Yükle
+useEffect(()=>{
+const i = lsGet(“items”);     if(i) setItems(i);
+const p = lsGet(“pastLists”); if(p) setPastLists(p);
+const s = lsGet(“settings”);
+if(s){ setThemeId(s.themeId||“krem”); setFontId(s.fontId||“caveat”); const l=s.lang||“tr”; setLang(l); setSavedLang(l); if(s.remActive) setRemActive(s.remActive); }
+setLoaded(true);
+},[]);
+
+// Kaydet
+useEffect(()=>{ if(loaded) lsSet(“items”, items); },[items, loaded]);
+useEffect(()=>{ if(loaded) lsSet(“pastLists”, pastLists); },[pastLists, loaded]);
+useEffect(()=>{ if(loaded) lsSet(“settings”, {themeId,fontId,lang,remActive}); },[themeId,fontId,lang,remActive,loaded]);
+
+// Hatırlatıcı
+useEffect(()=>{
+if(!remActive) return;
+if(remTimer.current) clearInterval(remTimer.current);
+remTimer.current = setInterval(()=>{
+const now=new Date(), hm=`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+if(hm===remActive) fireNotif();
+}, 30000);
+return ()=>clearInterval(remTimer.current);
+},[remActive,lang]);
+
+const fireNotif = () => {
+const msg = lang===“tr”?“🛒 Alışveriş zamanı!”:“🛒 Shopping time!”;
+if(“Notification” in window && Notification.permission===“granted”) new Notification(t.title, {body:msg});
+else setToast({msg, color:theme.btn});
+};
+
+const saveReminder = async () => {
+if(!remTime) return;
+if(“Notification” in window){ const p=await Notification.requestPermission(); if(p!==“granted”){ setToast({msg:t.reminderNoPerm,color:”#c0392b”}); return; }}
+setRemActive(remTime); setShowReminder(false);
+setToast({msg:`🔔 ${t.reminderSaved} ${remTime}`, color:theme.btn});
+};
+const cancelReminder = () => { setRemActive(null); setRemTime(””); if(remTimer.current) clearInterval(remTimer.current); setShowReminder(false); };
+
+const shareText = () => {
+const lines = items.map(i=>`${i.done?"✓":"○"} ${i.name}${i.qty>1?` (×${i.qty})`:""}`).join(”\n”);
+return `${t.shareText}📅 ${fmtDate(todayDate,lang)}\n\n${lines}`;
+};
+const doCopy   = () => { navigator.clipboard.writeText(shareText()).then(()=>{setToast({msg:t.copied,color:theme.btn});setShowShare(false);}).catch(()=>{}); };
+const doWA     = () => { window.open(`https://wa.me/?text=${encodeURIComponent(shareText())}`, “_blank”); setShowShare(false); };
+const doSms    = () => { window.open(`sms:?body=${encodeURIComponent(shareText())}`, “_blank”); setShowShare(false); };
+const doNative = () => { if(navigator.share){ navigator.share({title:t.title,text:shareText()}).catch(()=>{}); setShowShare(false); }};
+
+const addItem = () => {
+if(!form.name.trim()) return;
+setItems(p=>[…p,{id:uid(),name:form.name,qty:form.qty,cat:form.cat,done:false}]);
+setForm({name:””,qty:1,cat:“diger”}); setShowForm(false);
+};
+const toggleDone = id => {
+const item = items.find(i=>i.id===id);
+if(!item.done){ playPencil(); setScratchId(id); setTimeout(()=>{ setItems(p=>p.map(i=>i.id===id?{…i,done:true}:i)); setScratchId(null); },300); }
+else setItems(p=>p.map(i=>i.id===id?{…i,done:false}:i));
+};
+const deleteItem  = id => setItems(p=>p.filter(i=>i.id!==id));
+const clearDone   = ()  => setItems(p=>p.filter(i=>!i.done));
+const startNew = () => {
+if(items.length===0) return;
+if(items.some(i=>!i.done)){ setShowWarn(true); return; }
+doFinish();
+};
+const doFinish  = () => { setPastLists(p=>[{id:uid(),date:new Date().toISOString(),items,lang},…p]); setItems([]); setShowForm(false); setShowWarn(false); };
+const markAll   = () => { setItems(p=>p.map(i=>({…i,done:true}))); setShowWarn(false); };
+const deleteList = id => setPastLists(p=>p.filter(l=>l.id!==id));
+
+const filtered   = activeCat===“all” ? items : items.filter(i=>i.cat===activeCat);
+const remaining  = items.filter(i=>!i.done).length;
+const doneCount  = items.filter(i=>i.done).length;
+const anyPanel   = showForm||showSettings||showReminder||showShare||showLang;
+
+const panelStyle = {
+position:“fixed”,bottom:0,left:“50%”,transform:“translateX(-50%)”,width:“100%”,maxWidth:420,
+background:theme.page, backgroundImage:`repeating-linear-gradient(0deg,transparent,transparent 31px,${theme.line} 31px,${theme.line} 32px)`,
+borderTop:`2.5px solid ${theme.inputBorder}`,padding:“20px 20px 40px 68px”,
+boxShadow:“0 -8px 36px rgba(0,0,0,0.18)”,zIndex:300,animation:“slideUp 0.25s ease-out”,maxHeight:“82vh”,overflowY:“auto”
+};
+
+return (
+<>
+<style>{`@keyframes drawLine   { to { stroke-dashoffset:0; } } @keyframes blink      { 0%,100%{opacity:1;} 50%{opacity:0;} } @keyframes hintPulse  { 0%,100%{opacity:0.55;} 50%{opacity:1;} } @keyframes scratchShk { 0%{transform:translateX(0)} 20%{transform:translateX(-1.5px)} 50%{transform:translateX(1.5px)} 80%{transform:translateX(-1px)} 100%{transform:translateX(0)} } @keyframes fadeUp     { from{transform:translateY(16px);opacity:0;} to{transform:translateY(0);opacity:1;} } @keyframes slideUp    { from{transform:translateY(100%);} to{transform:translateY(0);} } @keyframes warnPop    { from{opacity:0;transform:scale(0.9) translateY(12px);} to{opacity:1;transform:scale(1) translateY(0);} } * { box-sizing:border-box; margin:0; padding:0; } html,body { min-height:100%; background:${theme.body}; } input,select,button { font-family:'${font.name}',cursive; } input[type=time] { color-scheme:${themeId==="gece"?"dark":"light"}; } input::placeholder { color:${theme.textFaded}; } ::-webkit-scrollbar { display:none; }`}</style>
+
+```
+  {/* Splash */}
+  {splash && loaded && (
+    <SplashScreen savedLang={savedLang} onDone={l=>{ setLang(l); setSplash(false); setTimeout(()=>setAppVisible(true),30); }}/>
+  )}
+
+  {toast && <Toast msg={toast.msg} color={toast.color} onDone={()=>setToast(null)}/>}
+
+  {/* Ana sayfa */}
+  <div style={{maxWidth:420,minHeight:"100vh",margin:"0 auto",fontFamily:ff,position:"relative",
+    boxShadow:"4px 0 24px rgba(0,0,0,0.18),-2px 0 8px rgba(0,0,0,0.06)",
+    background:theme.page,paddingBottom:140,
+    backgroundImage:`repeating-linear-gradient(0deg,transparent,transparent 31px,${theme.line} 31px,${theme.line} 32px)`,
+    opacity:appVisible?1:0, transform:appVisible?"translateY(0)":"translateY(12px)",
+    transition:"opacity 0.5s ease-out,transform 0.5s ease-out"}}>
+
+    {/* Sol kırmızı çizgi */}
+    <div style={{position:"absolute",left:56,top:0,bottom:0,width:2,background:theme.margin,pointerEvents:"none",zIndex:0}}/>
+
+    {/* Spiral delikler */}
+    <div style={{position:"fixed",left:"calc(50% - 210px)",top:0,bottom:0,width:40,display:"flex",flexDirection:"column",pointerEvents:"none",zIndex:100,paddingTop:24,overflow:"hidden"}}>
+      {Array.from({length:60}).map((_,i)=>(
+        <div key={i} style={{width:20,height:20,borderRadius:"50%",marginBottom:22,marginLeft:10,flexShrink:0,background:theme.hole,border:`1.5px solid ${theme.holeBorder}`,boxShadow:"inset 1px 1px 3px rgba(0,0,0,0.25)"}}/>
+      ))}
+    </div>
+
+    {/* ── Header ── */}
+    <div style={{background:theme.header,padding:"28px 14px 0 68px",position:"sticky",top:0,zIndex:50}}>
+      <div style={{position:"absolute",top:-6,right:42,width:50,height:22,background:theme.tape,transform:"rotate(-2deg)",zIndex:5}}/>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",paddingBottom:10}}>
+        <div style={{cursor:"pointer"}} onClick={()=>{ setSplash(true); setAppVisible(false); }}>
+          <h1 style={{color:theme.headerText,fontFamily:"'Caveat Brush',cursive",fontSize:24,lineHeight:1}}>Ne Lazımdı?</h1>
+          <p style={{color:theme.headerSub,fontSize:13,fontStyle:"italic",marginTop:2}}>{t.sub}</p>
+        </div>
+        <div style={{display:"flex",gap:5,alignItems:"center",flexWrap:"wrap",justifyContent:"flex-end"}}>
+          <button onClick={()=>{setShowLang(s=>!s);setShowSettings(false);setShowReminder(false);setShowShare(false);setShowForm(false);}}
+            style={{background:showLang?`${theme.headerText}22`:"none",border:`1.5px solid ${theme.headerText}44`,color:theme.headerText,fontFamily:ff,fontSize:13,padding:"3px 7px",borderRadius:3,cursor:"pointer",display:"flex",alignItems:"center",gap:3}}>
+            {curLang.flag} <span style={{fontSize:11,opacity:0.8}}>{curLang.id.toUpperCase()}</span>
+          </button>
+          <button onClick={()=>{setShowReminder(s=>!s);setShowSettings(false);setShowShare(false);setShowForm(false);setShowLang(false);}}
+            style={{background:"none",border:`1.5px solid ${theme.headerText}33`,color:remActive?theme.headerText:`${theme.headerText}66`,fontFamily:ff,fontSize:13,padding:"3px 7px",borderRadius:3,cursor:"pointer"}}>
+            {remActive?`🔔 ${remActive}`:"🔔"}
+          </button>
+          <button onClick={()=>{setShowShare(s=>!s);setShowSettings(false);setShowReminder(false);setShowForm(false);setShowLang(false);}}
+            style={{background:"none",border:`1.5px solid ${theme.headerText}33`,color:`${theme.headerText}66`,fontFamily:ff,fontSize:13,padding:"3px 7px",borderRadius:3,cursor:"pointer"}}>📤</button>
+          <button onClick={()=>{setShowSettings(s=>!s);setShowReminder(false);setShowShare(false);setShowForm(false);setShowLang(false);}}
+            style={{background:"none",border:`1.5px solid ${theme.headerText}33`,color:`${theme.headerText}66`,fontFamily:ff,fontSize:13,padding:"3px 7px",borderRadius:3,cursor:"pointer"}}>⚙️</button>
+        </div>
+      </div>
+      <div style={{display:"flex",borderTop:`1px solid ${theme.headerText}15`}}>
+        {[["today","📋 "+t.today],["history","📚 "+t.history+(pastLists.length?` (${pastLists.length})`:"")] ].map(([id,label])=>(
+          <button key={id} onClick={()=>setView(id)} style={{flex:1,padding:"9px 0",background:"none",border:"none",fontFamily:ff,fontSize:14,fontWeight:700,cursor:"pointer",
+            color:(view===id||(id==="history"&&view==="detail"))?theme.headerText:`${theme.headerText}50`,
+            borderBottom:(view===id||(id==="history"&&view==="detail"))?`3px solid ${theme.headerText}`:"3px solid transparent"}}>{label}</button>
+        ))}
+      </div>
+    </div>
+
+    {/* ── BUGÜN ── */}
+    {view==="today" && (<>
+      <div style={{padding:"10px 16px 5px 68px",borderBottom:`1px solid ${theme.border}`,zIndex:1,position:"relative"}}>
+        <span style={{fontSize:16,fontWeight:700,color:theme.text}}>{fmtDate(todayDate,lang)}</span>
+      </div>
+
+      {/* İstatistik + progress */}
+      <div style={{padding:"7px 16px 4px 68px",display:"flex",alignItems:"center",gap:8,zIndex:1,position:"relative"}}>
+        <span style={{fontSize:17,fontWeight:700,color:theme.statNum}}>{remaining}</span>
+        <span style={{fontSize:13,color:theme.textMeta}}>{t.remaining}</span>
+        <span style={{color:theme.border,margin:"0 4px"}}>·</span>
+        <span style={{fontSize:17,fontWeight:700,color:theme.statNum}}>{doneCount}</span>
+        <span style={{fontSize:13,color:theme.textMeta}}>{t.done}</span>
+        <div style={{flex:1,height:5,background:theme.progress,borderRadius:3,overflow:"hidden",marginLeft:6}}>
+          <div style={{height:"100%",background:theme.progressBar,borderRadius:3,transition:"width 0.4s ease",width:items.length?`${(doneCount/items.length)*100}%`:"0%"}}/>
+        </div>
+      </div>
+
+      {/* Kategori filtreleri */}
+      <div style={{display:"flex",gap:6,padding:"7px 14px 7px 68px",overflowX:"auto",zIndex:1,position:"relative",scrollbarWidth:"none"}}>
+        {[["all","🛒 "+t.all],...Object.entries(t.cats)].map(([k,v])=>(
+          <button key={k} onClick={()=>setActiveCat(k)} style={{flexShrink:0,padding:"3px 9px",border:`2px solid ${activeCat===k?theme.chipActive:theme.chip}`,borderRadius:3,background:activeCat===k?theme.chipActive:"none",fontFamily:ff,fontSize:13,fontWeight:600,color:activeCat===k?theme.chipActiveText:theme.chipText,cursor:"pointer",whiteSpace:"nowrap"}}>{v}</button>
+        ))}
+      </div>
+
+      {/* Ürün listesi */}
+      <div style={{padding:"4px 14px 4px 68px",display:"flex",flexDirection:"column",zIndex:1,position:"relative"}}>
+        {filtered.length===0 && <div style={{textAlign:"center",padding:"48px 0",color:theme.textFaded,fontSize:17,fontStyle:"italic"}}>{t.empty}</div>}
+        {filtered.map(item=>{
+          const isS = scratchId===item.id;
+          return (
+            <div key={item.id} style={{display:"flex",alignItems:"center",gap:11,padding:"10px 5px 10px 2px",borderBottom:`1px dashed ${theme.border}`,position:"relative",transition:"opacity 0.3s",opacity:item.done?0.4:1,animation:isS?"scratchShk 0.28s ease-in-out":undefined}}>
+              <button onClick={()=>toggleDone(item.id)} style={{background:"none",border:"none",cursor:"pointer",padding:0,flexShrink:0}}>
+                <div style={{width:22,height:22,borderRadius:2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,fontWeight:700,transition:"all 0.15s",...(item.done?{background:theme.btn,color:theme.btnText,border:`2px solid ${theme.btn}`}:{border:`2px solid ${theme.chip}`,background:"rgba(255,255,255,0.15)"})}}>{item.done&&"✓"}</div>
+              </button>
+              <div style={{flex:1,position:"relative"}}>
+                <span style={{fontSize:19,fontWeight:600,display:"block",lineHeight:1.2,color:item.done||isS?theme.textFaded:theme.text}}>{item.name}</span>
+                <ScratchLine active={isS||item.done} color={theme.text}/>
+                <span style={{fontSize:13,color:theme.textMeta}}>{CATS[item.cat]} × {item.qty}</span>
+              </div>
+              <button onClick={()=>deleteItem(item.id)} style={{background:"none",border:"none",cursor:"pointer",fontSize:13,color:theme.textFaded,padding:4,fontFamily:ff,opacity:0,transition:"opacity 0.15s"}}
+                onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=0}>✕</button>
+            </div>
+          );
+        })}
+      </div>
+
+      {doneCount>0 && (
+        <button onClick={clearDone} style={{margin:"10px 14px 0 68px",padding:"6px 12px",background:"none",border:`2px dashed ${theme.border}`,borderRadius:3,fontFamily:ff,fontSize:14,color:theme.textMeta,cursor:"pointer",zIndex:1,position:"relative"}}>✕ {t.clearDone}</button>
+      )}
+
+      <button onClick={startNew} disabled={items.length===0} style={{margin:"12px 14px 0 68px",padding:"11px 14px",background:theme.btn,border:"none",borderRadius:4,fontFamily:ff,fontSize:15,color:theme.btnText,cursor:items.length?"pointer":"default",zIndex:1,position:"relative",opacity:items.length?1:0.35,display:"flex",alignItems:"center",gap:7,boxShadow:`3px 3px 0 ${theme.btn}55`}}>📦 {t.newList}</button>
+
+      {/* Uyarı: unutulan ürünler */}
+      {showWarn && (
+        <div style={{position:"fixed",inset:0,zIndex:400,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 18px"}} onClick={()=>setShowWarn(false)}>
+          <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,0.45)",backdropFilter:"blur(2px)"}}/>
+          <div onClick={e=>e.stopPropagation()} style={{position:"relative",background:theme.page,backgroundImage:`repeating-linear-gradient(0deg,transparent,transparent 31px,${theme.line} 31px,${theme.line} 32px)`,borderRadius:6,padding:"26px 22px 20px 60px",maxWidth:360,width:"100%",boxShadow:`0 20px 60px rgba(0,0,0,0.35),4px 4px 0 ${theme.border}`,border:`2px solid ${theme.inputBorder}`,animation:"warnPop 0.25s cubic-bezier(0.34,1.56,0.64,1)"}}>
+            <div style={{position:"absolute",left:42,top:0,bottom:0,width:2,background:theme.margin}}/>
+            <div style={{fontSize:36,marginBottom:7}}>⚠️</div>
+            <div style={{fontFamily:ff,fontSize:20,fontWeight:700,color:theme.text,marginBottom:7}}>{t.warnTitle}</div>
+            <div style={{fontFamily:ff,fontSize:14,color:theme.textMeta,fontStyle:"italic",marginBottom:16,lineHeight:1.5}}>
+              {t.warnBody} <strong style={{color:theme.statNum}}>{items.filter(i=>!i.done).length} {t.remaining}</strong>
+            </div>
+            <div style={{marginBottom:14,display:"flex",flexWrap:"wrap",gap:5}}>
+              {items.filter(i=>!i.done).slice(0,6).map(it=>(
+                <span key={it.id} style={{fontSize:12,padding:"3px 8px",borderRadius:3,background:theme.progress,border:`1.5px solid ${theme.border}`,color:theme.text}}>{CATS[it.cat]} {it.name}</span>
+              ))}
+              {items.filter(i=>!i.done).length>6 && <span style={{fontSize:12,padding:"3px 8px",borderRadius:3,background:theme.progress,border:`1.5px solid ${theme.border}`,color:theme.textMeta}}>+{items.filter(i=>!i.done).length-6}</span>}
+            </div>
+            <div style={{display:"flex",flexDirection:"column",gap:7}}>
+              <button onClick={markAll}    style={{padding:"10px 12px",background:theme.btn,border:"none",borderRadius:4,fontFamily:ff,fontSize:15,color:theme.btnText,cursor:"pointer",textAlign:"left"}}>✓ {t.warnAll}</button>
+              <button onClick={doFinish}   style={{padding:"10px 12px",background:"none",border:`2px dashed ${theme.border}`,borderRadius:4,fontFamily:ff,fontSize:14,color:theme.textMeta,cursor:"pointer",textAlign:"left"}}>📦 {t.warnFinish}</button>
+              <button onClick={()=>setShowWarn(false)} style={{padding:"7px 12px",background:"none",border:"none",borderRadius:4,fontFamily:ff,fontSize:13,color:theme.textFaded,cursor:"pointer",textAlign:"left"}}>← {t.warnBack}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Ürün ekleme formu */}
+      {showForm && (
+        <div style={{...panelStyle}}>
+          <span style={{fontSize:13,color:theme.textMeta,fontStyle:"italic",marginBottom:-3,display:"block"}}>{t.itemName}</span>
+          <input autoFocus style={{width:"100%",background:"none",border:"none",borderBottom:`2px solid ${theme.inputBorder}`,fontFamily:ff,fontSize:21,color:theme.text,padding:"4px 0",outline:"none"}}
+            placeholder={t.itemName} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} onKeyDown={e=>e.key==="Enter"&&addItem()}/>
+          <div style={{display:"flex",alignItems:"center",gap:10}}>
+            <div style={{display:"flex",alignItems:"center",gap:5,border:`2px solid ${theme.chip}`,borderRadius:3,padding:"3px 7px"}}>
+              <button style={{background:"none",border:"none",fontSize:22,color:theme.text,cursor:"pointer",fontFamily:ff}} onClick={()=>setForm({...form,qty:Math.max(1,form.qty-1)})}>−</button>
+              <span style={{fontSize:18,fontWeight:700,minWidth:20,textAlign:"center",color:theme.text}}>{form.qty}</span>
+              <button style={{background:"none",border:"none",fontSize:22,color:theme.text,cursor:"pointer",fontFamily:ff}} onClick={()=>setForm({...form,qty:form.qty+1})}>+</button>
+            </div>
+            <select style={{flex:1,background:"none",border:`2px solid ${theme.chip}`,borderRadius:3,fontFamily:ff,fontSize:13,color:theme.text,padding:"4px 6px",outline:"none"}}
+              value={form.cat} onChange={e=>setForm({...form,cat:e.target.value})}>
+              {Object.entries(t.cats).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+            </select>
+          </div>
+          <div style={{display:"flex",gap:8}}>
+            <button style={{padding:"9px 12px",background:"none",border:`2px solid ${theme.border}`,borderRadius:3,fontFamily:ff,fontSize:15,color:theme.textMeta,cursor:"pointer"}} onClick={()=>setShowForm(false)}>{t.cancel}</button>
+            <button style={{flex:1,padding:9,background:theme.btn,border:"none",borderRadius:3,fontFamily:ff,fontSize:17,color:theme.btnText,cursor:"pointer"}} onClick={addItem}>+ {t.add}</button>
+          </div>
+        </div>
+      )}
+
+      {!anyPanel && (
+        <button onClick={()=>setShowForm(true)} style={{position:"fixed",bottom:26,right:"calc(50% - 196px)",width:56,height:56,borderRadius:"50%",background:theme.btn,color:theme.btnText,fontSize:30,border:"none",boxShadow:`3px 3px 0 ${theme.btn}66`,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",zIndex:50}}>+</button>
+      )}
+    </>)}
+
+    {/* ── GEÇMİŞ ── */}
+    {view==="history" && (
+      <div style={{padding:"8px 14px 8px 68px",zIndex:1,position:"relative"}}>
+        {pastLists.length===0
+          ? <div style={{textAlign:"center",padding:"46px 0",color:theme.textFaded,fontSize:16,fontStyle:"italic"}}>{t.noHistory}</div>
+          : pastLists.map(lst=>{
+              const dc=lst.items.filter(i=>i.done).length, all=dc===lst.items.length;
+              return (
+                <div key={lst.id} style={{background:`${theme.page}cc`,border:`1.5px solid ${theme.borderCard}`,borderRadius:4,marginBottom:13,overflow:"hidden",cursor:"pointer",boxShadow:`2px 2px 0 ${theme.border}44`}} onClick={()=>{setDetailList(lst);setView("detail");}}>
+                  <div style={{padding:"11px 12px",borderBottom:`1px dashed ${theme.border}`,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                    <div>
+                      <div style={{fontSize:16,fontWeight:700,color:theme.text}}>{fmtShort(lst.date,lang)}</div>
+                      <div style={{fontSize:12,color:theme.textMeta}}>{lst.items.length} {t.items} · {LANGS.find(l=>l.id===(lst.lang||lang))?.flag||""}</div>
+                    </div>
+                    <div style={{display:"flex",alignItems:"center",gap:7}}>
+                      <span style={{fontSize:12,padding:"2px 9px",borderRadius:3,fontWeight:700,...(all?{background:theme.histBadge,color:theme.histBadgeText}:{background:theme.progress,color:theme.chipText})}}>{all?t.allDone:`${dc}/${lst.items.length}`}</span>
+                      <button style={{background:"none",border:"none",cursor:"pointer",fontSize:13,color:theme.textFaded,padding:"3px 7px",fontFamily:ff}} onClick={e=>{e.stopPropagation();deleteList(lst.id);}}>🗑</button>
+                    </div>
+                  </div>
+                  <div style={{padding:"9px 12px",display:"flex",flexWrap:"wrap",gap:5}}>
+                    {lst.items.slice(0,7).map(it=>(<span key={it.id} style={{fontSize:12,padding:"2px 7px",borderRadius:3,background:`${theme.progress}99`,border:`1px solid ${theme.border}`,color:theme.textMeta,...(it.done?{textDecoration:"line-through",color:theme.textFaded}:{})}}>{CATS[it.cat]} {it.name}</span>))}
+                    {lst.items.length>7 && <span style={{fontSize:12,padding:"2px 7px",borderRadius:3,background:`${theme.progress}99`,border:`1px solid ${theme.border}`,color:theme.textMeta}}>+{lst.items.length-7}</span>}
+                  </div>
+                </div>
+              );
+            })
+        }
+      </div>
+    )}
+
+    {/* ── DETAY ── */}
+    {view==="detail" && detailList && (
+      <div style={{padding:"4px 14px 4px 68px",zIndex:1,position:"relative"}}>
+        <button onClick={()=>setView("history")} style={{background:"none",border:"none",fontFamily:ff,fontSize:14,color:theme.textMeta,cursor:"pointer",padding:"9px 0 5px",display:"inline-flex",alignItems:"center",gap:3}}>← {t.history}</button>
+        <div style={{padding:"0 0 8px",borderBottom:`1px solid ${theme.border}`,marginBottom:7}}>
+          <span style={{fontSize:17,fontWeight:700,display:"block",color:theme.text}}>{fmtDate(detailList.date,lang)}</span>
+          <span style={{fontSize:12,color:theme.textMeta}}>{detailList.items.length} {t.items}</span>
+        </div>
+        {detailList.items.map(it=>(
+          <div key={it.id} style={{display:"flex",alignItems:"center",gap:9,padding:"9px 2px",borderBottom:`1px dashed ${theme.border}`}}>
+            <div style={{width:19,height:19,borderRadius:2,border:`2px solid ${theme.chip}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,flexShrink:0,...(it.done?{background:theme.btn,color:theme.btnText,borderColor:theme.btn}:{})}}>{it.done&&"✓"}</div>
+            <span style={{fontSize:17,fontWeight:600,flex:1,...(it.done?{textDecoration:"line-through",color:theme.textFaded}:{color:theme.text})}}>{it.name}</span>
+            <span style={{fontSize:12,color:theme.textMeta}}>{CATS[it.cat]} ×{it.qty}</span>
+          </div>
+        ))}
+      </div>
+    )}
+
+    {/* ── DİL PANELİ ── */}
+    {showLang && (
+      <div style={{...panelStyle}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+          <span style={{fontSize:19,fontWeight:700,color:theme.text}}>🌍 {t.lang}</span>
+          <button onClick={()=>setShowLang(false)} style={{background:"none",border:"none",cursor:"pointer",fontSize:17,color:theme.textMeta,fontFamily:ff}}>✕</button>
+        </div>
+        {LANGS.map(l=>{const act=lang===l.id; return(
+          <button key={l.id} onClick={()=>{setLang(l.id);setShowLang(false);}} style={{width:"100%",padding:"12px 14px",marginBottom:7,borderRadius:5,cursor:"pointer",fontFamily:ff,fontSize:17,display:"flex",alignItems:"center",gap:12,border:`2px solid ${act?theme.btn:theme.border}`,background:act?theme.btn:"transparent",color:act?theme.btnText:theme.text}}>
+            <span style={{fontSize:24}}>{l.flag}</span>
+            <div style={{flex:1,textAlign:"left"}}>
+              <div style={{fontWeight:700}}>{l.label}</div>
+              <div style={{fontSize:12,opacity:0.6}}>{T[l.id]?.title||""}</div>
+            </div>
+            {act && <span>✓</span>}
+          </button>
+        );})}
+      </div>
+    )}
+
+    {/* ── PAYLAŞ PANELİ ── */}
+    {showShare && (
+      <div style={{...panelStyle}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+          <span style={{fontSize:19,fontWeight:700,color:theme.text}}>📤 {t.share}</span>
+          <button onClick={()=>setShowShare(false)} style={{background:"none",border:"none",cursor:"pointer",fontSize:17,color:theme.textMeta,fontFamily:ff}}>✕</button>
+        </div>
+        <div style={{background:`${theme.progress}88`,border:`1px dashed ${theme.border}`,borderRadius:4,padding:"11px 12px",marginBottom:14,fontSize:13,color:theme.text,lineHeight:1.8,maxHeight:150,overflowY:"auto"}}>
+          {items.length===0?<span style={{color:theme.textFaded,fontStyle:"italic"}}>{t.empty}</span>:items.map(i=><div key={i.id}>{i.done?"✓":"○"} {i.name}{i.qty>1?` ×${i.qty}`:""}</div>)}
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:9}}>
+          <button onClick={doCopy}   style={{padding:"11px 14px",background:theme.btn,border:"none",borderRadius:4,fontFamily:ff,fontSize:16,color:theme.btnText,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:7}}>📋 {t.copy}</button>
+          <button onClick={doWA}     style={{padding:"11px 14px",background:"#25D366",border:"none",borderRadius:4,fontFamily:ff,fontSize:16,color:"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:7}}>💬 {t.whatsapp}</button>
+          <button onClick={doSms}    style={{padding:"11px 14px",background:theme.progress,border:`2px solid ${theme.border}`,borderRadius:4,fontFamily:ff,fontSize:16,color:theme.text,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:7}}>📱 {t.sms}</button>
+          {navigator.share && <button onClick={doNative} style={{padding:"11px 14px",background:theme.progress,border:`2px solid ${theme.border}`,borderRadius:4,fontFamily:ff,fontSize:16,color:theme.text,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:7}}>↗️ {t.more}</button>}
+        </div>
+      </div>
+    )}
+
+    {/* ── HATIRLATICI PANELİ ── */}
+    {showReminder && (
+      <div style={{...panelStyle}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+          <span style={{fontSize:19,fontWeight:700,color:theme.text}}>🔔 {t.reminder}</span>
+          <button onClick={()=>setShowReminder(false)} style={{background:"none",border:"none",cursor:"pointer",fontSize:17,color:theme.textMeta,fontFamily:ff}}>✕</button>
+        </div>
+        <p style={{fontSize:14,color:theme.textMeta,fontStyle:"italic",marginBottom:14}}>{t.reminderDesc}</p>
+        {remActive && (
+          <div style={{background:`${theme.progress}88`,border:`1px solid ${theme.border}`,borderRadius:4,padding:"11px 12px",marginBottom:14,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <span style={{fontSize:16,color:theme.text}}>🔔 <strong>{remActive}</strong></span>
+            <button onClick={cancelReminder} style={{background:"none",border:`1.5px solid ${theme.border}`,borderRadius:3,fontFamily:ff,fontSize:13,color:theme.textMeta,cursor:"pointer",padding:"3px 9px"}}>✕ {t.cancel}</button>
+          </div>
+        )}
+        <label style={{display:"block",fontSize:13,color:theme.textMeta,marginBottom:7,fontStyle:"italic"}}>{t.reminderTime}:</label>
+        <input type="time" value={remTime} onChange={e=>setRemTime(e.target.value)} style={{width:"100%",background:`${theme.progress}88`,border:`2px solid ${theme.inputBorder}`,borderRadius:4,fontFamily:ff,fontSize:21,color:theme.text,padding:"9px 12px",outline:"none",marginBottom:14}}/>
+        <button onClick={saveReminder} disabled={!remTime} style={{width:"100%",padding:"11px 14px",background:remTime?theme.btn:theme.progress,border:"none",borderRadius:4,fontFamily:ff,fontSize:16,color:remTime?theme.btnText:theme.textMeta,cursor:remTime?"pointer":"default"}}>🔔 {t.reminderSet}</button>
+      </div>
+    )}
+
+    {/* ── AYARLAR PANELİ ── */}
+    {showSettings && (
+      <div style={{...panelStyle}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+          <span style={{fontSize:19,fontWeight:700,color:theme.text}}>⚙️ {t.settings}</span>
+          <button onClick={()=>setShowSettings(false)} style={{background:"none",border:"none",cursor:"pointer",fontSize:17,color:theme.textMeta,fontFamily:ff}}>✕</button>
+        </div>
+        <div style={{marginBottom:18}}>
+          <div style={{fontSize:13,color:theme.textMeta,marginBottom:9,fontStyle:"italic"}}>🎨 {t.theme}</div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7}}>
+            {THEMES.map(th=>(
+              <button key={th.id} onClick={()=>setThemeId(th.id)} style={{padding:"9px 3px",borderRadius:6,cursor:"pointer",fontFamily:ff,fontSize:10,fontWeight:600,display:"flex",flexDirection:"column",alignItems:"center",gap:4,background:th.page,color:th.text,border:`2.5px solid ${themeId===th.id?th.btn:theme.border}`,boxShadow:themeId===th.id?`0 0 0 2px ${th.btn}55`:"none",transition:"all 0.15s"}}>
+                <div style={{width:24,height:24,borderRadius:"50%",background:th.header,border:`3px solid ${th.btn}`}}/>
+                <span style={{fontSize:9,textAlign:"center",lineHeight:1.2}}>{th.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div style={{fontSize:13,color:theme.textMeta,marginBottom:9,fontStyle:"italic"}}>✏️ {t.font}</div>
+          <div style={{display:"flex",flexDirection:"column",gap:7}}>
+            {FONTS.map(f=>(
+              <button key={f.id} onClick={()=>setFontId(f.id)} style={{padding:"9px 12px",borderRadius:4,cursor:"pointer",fontSize:16,fontFamily:`'${f.name}',cursive`,textAlign:"left",display:"flex",justifyContent:"space-between",alignItems:"center",border:`2px solid ${fontId===f.id?theme.btn:theme.border}`,background:fontId===f.id?theme.btn:"transparent",color:fontId===f.id?theme.btnText:theme.chipText}}>
+                <span>{f.label}</span>
+                <span style={{fontSize:18,opacity:0.65}}>Abc 123</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+</>
+```
+
+);
+}
+
+ReactDOM.createRoot(document.getElementById(‘root’)).render(<App/>);
+</script>
+
+</body>
+</html>
